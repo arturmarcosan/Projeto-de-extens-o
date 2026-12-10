@@ -28,7 +28,16 @@ venv\Scripts\activate     # Windows
 pip install -r requirements.txt
 ```
 
-### 4. Inicie a API
+### 4. Defina a chave de acesso
+A API não inicia sem a variável `API_KEY`. Gere uma chave e não a coloque no código.
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+export API_KEY="sua-chave"        # Linux/Mac
+$env:API_KEY="sua-chave"          # Windows (PowerShell)
+```
+A página web pede a chave no primeiro uso. `interface.py` e `demo.py` leem a mesma variável.
+
+### Inicie a API
 ```bash
 uvicorn api.main:app --reload
 ```
