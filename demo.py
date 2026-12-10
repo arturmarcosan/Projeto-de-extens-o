@@ -10,7 +10,9 @@ Como usar:
 import urllib.request
 import urllib.error
 import json
+import os
 
+API_KEY = os.environ.get("API_KEY", "")
 
 BASE_URL = "http://localhost:8000"
 
@@ -22,7 +24,7 @@ def post(endpoint, dados):
     req = urllib.request.Request(
         url,
         data=body,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "X-API-Key": API_KEY},
         method="POST"
     )
     try:
@@ -35,7 +37,8 @@ def post(endpoint, dados):
 def get(endpoint):
     """Faz uma requisição GET e retorna a resposta como dicionário."""
     url = f"{BASE_URL}{endpoint}"
-    with urllib.request.urlopen(url) as resp:
+    req = urllib.request.Request(url, headers={"X-API-Key": API_KEY})
+    with urllib.request.urlopen(req) as resp:
         return json.loads(resp.read())
 
 
