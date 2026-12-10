@@ -33,6 +33,14 @@ Acesse: http://localhost:5678
 
 ---
 
+## Chave de acesso da API
+
+1. Abra o nó **"🔍 Buscar lembretes da API"**
+2. Em **Credential for Header Auth**, clique em **"Create new"**
+3. Em **Name** coloque `X-API-Key` e em **Value** a mesma chave usada na variável `API_KEY`
+
+---
+
 ## 4. Fluxo do Workflow
 
 ```
