@@ -20,9 +20,12 @@
     {
       "parameters": {
         "url": "http://localhost:8000/lembretes/agora",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {}
       },
       "id": "node-http",
+      "typeVersion": 4.2,
       "name": "🔍 Buscar lembretes da API",
       "type": "n8n-nodes-base.httpRequest",
       "position": [460, 300]
