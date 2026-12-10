@@ -2,8 +2,10 @@ import flet as ft
 import urllib.request
 import urllib.error
 import json
+import os
 
 BASE_URL = "http://127.0.0.1:8000"
+API_KEY = os.environ.get("API_KEY", "")
 
 AZUL     = "#1A73E8"
 VERDE    = "#34A853"
@@ -21,7 +23,7 @@ def api_post(endpoint, dados):
     body = json.dumps(dados).encode("utf-8")
     req = urllib.request.Request(
         url, data=body,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "X-API-Key": API_KEY},
         method="POST"
     )
     try:
@@ -35,9 +37,12 @@ def api_post(endpoint, dados):
 
 def api_get(endpoint):
     url = f"{BASE_URL}{endpoint}"
+    req = urllib.request.Request(url, headers={"X-API-Key": API_KEY})
     try:
-        with urllib.request.urlopen(url) as resp:
+        with urllib.request.urlopen(req) as resp:
             return json.loads(resp.read()), None
+    except urllib.error.HTTPError as e:
+        return None, json.loads(e.read()).get("detail", "Erro desconhecido")
     except Exception:
         return None, "API offline. Inicie com: uvicorn api.main:app --reload"
 
