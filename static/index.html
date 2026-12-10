@@ -408,6 +408,28 @@
 <script>
 const API = window.location.origin;
 
+// Escapa texto vindo do usuário antes de colocar no HTML
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Toda chamada à API leva a chave, digitada pelo usuário (fica só nesta aba)
+async function chamarApi(caminho, opcoes = {}) {
+  let chave = sessionStorage.getItem('apiKey');
+  if (!chave) {
+    chave = (prompt('Chave de acesso da API:') || '').trim();
+    sessionStorage.setItem('apiKey', chave);
+  }
+  const r = await fetch(`${API}${caminho}`, {
+    ...opcoes,
+    headers: {...(opcoes.headers || {}), 'X-API-Key': chave}
+  });
+  if (r.status === 401) {
+    sessionStorage.removeItem('apiKey');
+    throw new Error('Chave de acesso inválida.');
+  }
+  return r;
+}
+
 function mudarTab(nome) {
   document.querySelectorAll('.tab').forEach((t, i) => {
     t.classList.toggle('active', ['cadastrar','materia','lista','lembretes'][i] === nome);
@@ -445,13 +467,13 @@ async function cadastrarEstudante(btn) {
   if (!btn.dataset.original) btn.dataset.original = btn.innerHTML;
   setLoading(btn, true);
   try {
-    const r = await fetch(`${API}/estudantes`, {
+    const r = await chamarApi('/estudantes', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({nome, email})
     });
     const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || 'Erro');
+    if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Dados inválidos');
     alerta('alert-estudante', `✅ Cadastrado com ID ${d.id}! Use este ID para cadastrar matérias.`, 'ok');
     document.getElementById('nome').value = '';
     document.getElementById('email').value = '';
@@ -471,13 +493,13 @@ async function cadastrarMateria(btn) {
   if (!btn.dataset.original) btn.dataset.original = btn.innerHTML;
   setLoading(btn, true);
   try {
-    const r = await fetch(`${API}/materias`, {
+    const r = await chamarApi('/materias', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({estudante_id: parseInt(id), nome, dia_semana: dia, horario})
     });
     const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || 'Erro');
+    if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Dados inválidos');
     alerta('alert-materia', `✅ Matéria "${nome}" cadastrada com sucesso!`, 'ok');
     document.getElementById('mat-nome').value = '';
     document.getElementById('mat-horario').value = '';
@@ -493,7 +515,7 @@ async function carregarEstudantes() {
   const lista = document.getElementById('lista-estudantes');
   lista.innerHTML = '<div class="empty"><div class="empty-icon">⏳</div>Carregando...</div>';
   try {
-    const r = await fetch(`${API}/estudantes`);
+    const r = await chamarApi('/estudantes');
     const dados = await r.json();
     if (!dados.length) {
       lista.innerHTML = '<div class="empty"><div class="empty-icon">👤</div>Nenhum estudante cadastrado ainda.</div>';
@@ -501,16 +523,16 @@ async function carregarEstudantes() {
     }
     lista.innerHTML = dados.map(e => `
       <div class="item-card">
-        <div class="avatar">${e.nome[0].toUpperCase()}</div>
+        <div class="avatar">${esc(e.nome.charAt(0).toUpperCase())}</div>
         <div class="item-info">
-          <div class="item-nome">${e.nome}</div>
-          <div class="item-sub">${e.email}</div>
+          <div class="item-nome">${esc(e.nome)}</div>
+          <div class="item-sub">${esc(e.email)}</div>
         </div>
-        <span class="badge">ID ${e.id}</span>
+        <span class="badge">ID ${esc(e.id)}</span>
       </div>
     `).join('');
   } catch(e) {
-    lista.innerHTML = '<div class="empty"><div class="empty-icon">❌</div>API offline.</div>';
+    lista.innerHTML = `<div class="empty"><div class="empty-icon">❌</div>${esc(e.message)}</div>`;
   }
 }
 
@@ -520,7 +542,7 @@ async function verLembretes(btn) {
   const info  = document.getElementById('lembrete-info');
   const lista = document.getElementById('lista-lembretes');
   try {
-    const r = await fetch(`${API}/lembretes/agora`);
+    const r = await chamarApi('/lembretes/agora');
     const d = await r.json();
     const dias = {segunda:'Segunda',terca:'Terça',quarta:'Quarta',quinta:'Quinta',sexta:'Sexta',sabado:'Sábado',domingo:'Domingo'};
     info.innerHTML = `📅 ${dias[d.dia] || d.dia} &nbsp;|&nbsp; 🕐 ${d.hora} &nbsp;|&nbsp; ${d.total} lembrete(s) encontrado(s)`;
@@ -530,17 +552,17 @@ async function verLembretes(btn) {
     } else {
       lista.innerHTML = d.lembretes.map(l => `
         <div class="item-card">
-          <div class="avatar" style="background:var(--vermelho)">${l.materia[0]}</div>
+          <div class="avatar" style="background:var(--vermelho)">${esc(l.materia.charAt(0))}</div>
           <div class="item-info">
-            <div class="item-nome">${l.materia}</div>
-            <div class="item-sub">${l.estudante_nome}</div>
-            <div class="item-sub">📧 ${l.estudante_email}</div>
+            <div class="item-nome">${esc(l.materia)}</div>
+            <div class="item-sub">${esc(l.estudante_nome)}</div>
+            <div class="item-sub">📧 ${esc(l.estudante_email)}</div>
           </div>
         </div>
       `).join('');
     }
   } catch(e) {
-    lista.innerHTML = '<div class="empty"><div class="empty-icon">❌</div>API offline.</div>';
+    lista.innerHTML = `<div class="empty"><div class="empty-icon">❌</div>${esc(e.message)}</div>`;
   }
   setLoading(btn, false);
 }
